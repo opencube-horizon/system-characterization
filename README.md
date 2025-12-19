@@ -1,7 +1,7 @@
 # OpenCUBE Testbed System Characterization
 [![DOI](https://zenodo.org/badge/740965899.svg)](https://doi.org/10.5281/zenodo.13941777)
 
-This repository contains all datasets and visualization code for the OpenCUBE Testbed System Characterization, as reported in Deliverable 4.1
+This repository contains all datasets and visualization code for the OpenCUBE Testbed System Characterization, as reported in Deliverable 4.2
 It also contains the source code and instructions to gather the data used for these figures.
 
 > Note that the source code has been developed and tested on the OpenCUBE prototype testbed system and is therefore built upon several assumptions.
@@ -23,7 +23,7 @@ and a `visualisation` subfolder containing the visualisation Python code.
 Most folders also include a third subfolder `measurement_src`, which contains the measurement source code.
 
 All `data` folders are pre-populated with the gathered measurement data. Running the respective visualisation scripts
-will generate the figures as presented in D4.1.
+will generate the data as presented in D4.2.
 
 # License
 

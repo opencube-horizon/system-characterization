@@ -1,7 +1,7 @@
 # Network - Raw Slingshot
 
 This folder provides data and visualisation scripts for raw/direct HPE Cray Slingshot-11 network metrics.
-The results are reported in D4.1. in Figure 5.
+The results are reported in the KPI tables in D4.2.
 
 ## Requirements
 
@@ -11,14 +11,19 @@ The results are reported in D4.1. in Figure 5.
 
 ## Usage
 
-> If you want to reproduce Figure 5, then run `visualisation/analyze_raw_cxi.py` using your configured Python.
-> The figures will be placed in `visualisation/figures`.
-> The data used for these figures are already present in `data/`.
-
 ### Gather Data
 
 1. Run `measurement_src/benchmark_cxi.sh`
-    - This will create and populate a folder at `$cwd/measurements_{timestamp}` (`$cwd`: current working directory)
+
+An example invocation may be:
+
+```bash
+./benchmark_cxi.sh \
+  --hosts cn06,cn07 \
+  --outpath ~/code/system-characterization/network-characterization/raw-slingshot/data
+```
+
+The output will be placed at `--outpath`.
 
 ### Visualise Data
 
@@ -31,4 +36,7 @@ Notes:
 This script expects the measurement CSVs to be stored in `data/` and loads & visualises these by name.
 Move the above created folder(s) `measurements_{timestamp}` into `data/`.
 
-Adapt the folder name in line 112 with your measurement folder, or leave at "measurements_23-11-30T1546" to visualise values from deliverable.
+
+### Analysed Data
+
+The data reported in the KPI figures in D4.2 have been taken from the annotations in figures `cxi_{bandwidth,latency}_p{1,2}.pdf`.

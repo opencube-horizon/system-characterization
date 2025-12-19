@@ -1,0 +1,37 @@
+Measurement Start Timestamp: `Thu 18 Dec 2025 12:51:26 CET (1766058686)`
+mpirun: `/home/pfriese/build/ompi-5.0.9_ofi_cxi_build/bin/mpirun`
+Nodes: `cn06 cn07 cn05`
+Measurement tool: `/home/pfriese/build/ompi-5.0.9_ofi_cxi_build/bin/mpirun` (Version: `mpirun (Open MPI) 5.0.9
+
+Report bugs to https://www.open-mpi.org/community/help/`)
+OSU version: `# OSU MPI Bandwidth Test v7.5`
+Measurement script (xz + base64):
+---
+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
+fdaxxGf7AgAAAAAEWVo=
+---
