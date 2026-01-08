@@ -25,6 +25,11 @@ Most folders also include a third subfolder `measurement_src`, which contains th
 All `data` folders are pre-populated with the gathered measurement data. Running the respective visualisation scripts
 will generate the data as presented in D4.2.
 
+## Data for D4.2
+
+Data for "Host RDMA Communication" KPIs is given in `network-characterization/raw-slingshot` and `network-characterization/mpi`.
+Data for "Container-granular RDMA Access" is given in `network-characterization/shs-k3s`.
+
 # License
 
 All code is under the Apache 2 license.

@@ -45,6 +45,6 @@ Notes:
 This script expects the measurement CSVs to be stored in `data/` and loads & visualises these by name.
 Move the `measurements_*` folders created above into `data/` if necessary.
 
-### Analyed Data
+### Analysed Data
 
 The data reported in the KPI tables in D4.2 have been taken from the annotations in the figures `omb_{bw,latency}_cn_slingshot_p{1,2}.pdf`.
