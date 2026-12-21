@@ -23,7 +23,7 @@ and a `visualisation` subfolder containing the visualisation Python code.
 Most folders also include a third subfolder `measurement_src`, which contains the measurement source code.
 
 All `data` folders are pre-populated with the gathered measurement data. Running the respective visualisation scripts
-will generate the data as presented in D4.2.
+will generate the data as presented in D4.3.
 
 # License
 
