@@ -1,3 +1,6 @@
+import json
+import argparse
+
 import pandas as pd
 import numpy as np
 import matplotlib
@@ -24,18 +27,11 @@ def add_colorbar(im, aspect=20, pad_fraction=0.5, **kwargs):
 	plt.sca(current_ax)
 	return im.axes.figure.colorbar(im, cax=cax, **kwargs)
 
-def main():
-	file_path = Path(__file__).parent
-	basepath = file_path.parent / "data"
 
-	date = "23-11-03T1606"
-	measurement_dir = f"measurements_netperf_{date}"
+def plot(df: pd.DataFrame, outpath: Path, label: str, 
+	metric: str = "mean_latency", save: bool = False, mapping: dict = {}):
 
-	measurement_file = list(filter(lambda x: x.suffix == ".csv", (basepath/measurement_dir).iterdir()))[0]
-	df = pd.read_csv(measurement_file, sep=";")
-	df.rename(columns={"from":"server", "to":"client"}, inplace=True)
-	metric = "mean_latency"
-
+	df = df.replace(mapping)
 	ct = pd.crosstab(index=df["server"], columns=df["client"],
 					 values=df[metric], aggfunc="first")
 	ct_std = pd.crosstab(index=df["server"], columns=df["client"],
@@ -69,8 +65,40 @@ def main():
 	ax.xaxis.tick_top()
 
 	fig.tight_layout()
-	if not (file_path / "figures").is_dir():
-		(file_path / "figures").mkdir(parents=True)
-	plt.savefig("figures/netperf_frontend.pdf")
+
+	if save:
+		plt.savefig(outpath / f"netperf_frontend_{label}.pdf")
+
+	plt.close(fig)
+
+def load(directory: Path) -> pd.DataFrame:
+	measurement_file = list(filter(lambda x: x.suffix == ".csv", directory.iterdir()))[0]
+	df = pd.read_csv(measurement_file, sep=";")
+	df.rename(columns={"from":"server", "to":"client"}, inplace=True)
+	return df
+
+def main():
+	parser = argparse.ArgumentParser()
+	parser.add_argument("--data", required=True, type=Path)
+	parser.add_argument("--output", type=Path)
+	args = parser.parse_args()
+
+	basepath_data: Path = args.data
+	basepath_figures = args.output
+	if basepath_figures is None:
+		basepath_figures = basepath_data.parent / "figures"
+	if not basepath_figures.is_dir():
+		basepath_figures.mkdir(parents=True)
+
+	save = True
+
+	df_p3 = load(basepath_data / "measurements_netperf_cn01_26-11-16T1337-1")
+	plot(df_p3, basepath_figures, label="rhea", save=save,
+		mapping={
+			"cn01": "Ampere Altra","cn02": "Ampere Altra",
+			"cn06": "AmpereOne", "cn07": "AmpereOne",
+			"cn09": "Rhea1", "cn10": "Rhea1",
+			"cn12": "Rhea1", "cn13": "Rhea1",
+		})
 
 if __name__ == "__main__": main()

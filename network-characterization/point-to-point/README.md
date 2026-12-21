@@ -25,7 +25,7 @@ If you wish to use this procedure on different systems, then it is necessary to 
 The procedure outlined below and the scripts attached are primarily meant for validation purposes.
 
 1. Install `iperf3` and `netperf` . Consult the project repositories for guidance.
-2. Run `measurement_src/iperf_cluster.sh` and `measurement_src/netperf_cluster.sh`
+2. Run `src/iperf_cluster.sh` and `src/netperf_cluster.sh`
     - This will create and populate a folder at `$cwd/measurements_{iperf,netperf}_{timestamp}` (`$cwd`: current working directory)
 
 ### Visualise Data

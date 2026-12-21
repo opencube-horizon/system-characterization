@@ -5,7 +5,7 @@ The results are reported in D4.1. in Figures 7 and 8.
 
 ## Requirements
 
-- https://github.com/nviennot/core-to-core-latency
+- https://github.com/SoilRos/cpu-latency
 - Python 3.11
   - see global README for package requirements
 
@@ -17,10 +17,9 @@ The results are reported in D4.1. in Figures 7 and 8.
 
 ### Gather Data 
 
-1. Download and compile the `core-to-core-latency` tool. Consult the project repository for guidance.
-2. Run `./core-to-core-latency --bench 1 --csv 5000 600 2>/dev/null 1>measurement.csv`
+1. Download and compile the `cpu-latencyy` tool. Consult the project repository for guidance.
+2. Run `./cpu-latency --repeat 100 --randomize false --round-trips 2000  1>measurement.csv`
     - Notes: 
-      - `2>/dev/null` hides runtime output. This is optional.
       - `1>measurement.csv` redirects the actual CSV output into a file named `measurement.csv` _in the current working directory_. Make sure this does not overwrite any preexisting files!
 
 ### Visualise Data
@@ -30,6 +29,6 @@ The results are reported in D4.1. in Figures 7 and 8.
 
 Notes:
 This script expects the measurement CSVs to be stored in `data/` and loads & visualises these by name.
-Say that you ran `./core-to-core-latency --bench 1 --csv 5000 600 2>/dev/null 1>server1.csv`. 
+Say that you ran `/cpu-latency --repeat 100 --randomize false --round-trips 2000  1>server1.csv`. 
 Copy the resulting file `server1.csv` into `data/` and add the necessary load & visualisation instructions to `analyse-c2c.py`.
 Lines 137-141 contain a commented-out version of these instructions.

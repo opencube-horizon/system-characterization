@@ -1,0 +1,1 @@
+NUMACTL_ARGS="-m 4 -C 4"

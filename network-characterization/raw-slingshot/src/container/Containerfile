@@ -1,0 +1,39 @@
+FROM registry.pt.horizon-opencube.eu/slingshot/slingshot-ops-suse:15.0.0
+
+RUN zypper --non-interactive install \
+	openssh openssh-server numactl
+
+# setup rootless sshd
+WORKDIR /opt/ssh
+
+# create sshuser
+RUN groupadd -r sshuser -g 1001 \
+  && useradd --no-log-init -r -m -b /home -g sshuser -G users -u 1001 sshuser
+
+# allow password-less su sshuser
+COPY --chmod=0644 files/su /etc/pam.d/su
+COPY --chmod=0644 files/su /etc/pam.d/su-l
+
+COPY --chown=sshuser --chmod=0644 files/mpi.conf /opt/ssh/sshd_config.d/mpi.conf
+COPY --chown=sshuser --chmod=0644 files/sshd_config /opt/ssh/sshd_config
+COPY --chown=sshuser --chmod=0644 files/ssh_config /etc/ssh/ssh_config
+
+# set permissions for /opt/ssh files
+RUN chmod 0644 /opt/ssh/* \
+ && chown -R sshuser /opt/ssh/ \
+ && chmod 0644 /usr/etc/ssh/sshd_config.d/* \
+ && chmod 0755 /opt/ssh/sshd_config.d
+
+RUN ulimit -c unlimited
+
+USER sshuser
+
+# create host keys
+RUN ssh-keygen -t rsa -f /opt/ssh/ssh_host_rsa_key -N "" \
+ && ssh-keygen -t ecdsa -f /opt/ssh/ssh_host_ecdsa_key  -N "" \
+ && ssh-keygen -t ed25519 -f /opt/ssh/ssh_host_ed25519_key  -N ""
+
+# generate ssh keypair
+RUN ssh-keygen -t ed25519 -N "" -f /home/sshuser/.ssh/id_ed25519 \
+ && cat /home/sshuser/.ssh/id_ed25519.pub > /home/sshuser/.ssh/authorized_keys \
+ && chmod 644 /home/sshuser/.ssh/authorized_keys

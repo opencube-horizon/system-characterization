@@ -14,7 +14,7 @@ import pandas as pd
 from functionCacher.Cacher import Cacher
 cacher = Cacher()
 
-from visualisation.classes import Measurement, Batch, Job, OSURun
+from classes import Measurement, Batch, Job, OSURun
 
 # tz = pytz.timezone('Europe/Berlin')
 tz = dateutil.tz.tzlocal()
@@ -86,7 +86,9 @@ def load_osu(folder: str, basepath_data: Path, **kwargs) -> OSURun:
     name = ""
     with open(basepath_data / folder / "meta.md", "r") as infile:
         content = infile.read()
-        name = re.compile(r"Binary: `.*\/(.*?)`").search(content).group(1) + " "
+        res = re.compile(r"Binary: `.*\/(.*?)`").search(content)
+        if res is not None:
+            name = res.group(1) + " "
 
     file_dir = basepath_data / folder
     if kwargs.get("profile"):
@@ -113,6 +115,8 @@ def load_osu(folder: str, basepath_data: Path, **kwargs) -> OSURun:
             sio = io.StringIO()
             pattern = re.compile(r"(\s{2,})")
             for line in measurement_lines:
+                if line == "# Size      Bandwidth (MB/s) P50 Tail BW(MB/s) P90 Tail BW(MB/s) P99 Tail BW(MB/s)\n":
+                    line = "# Size      Bandwidth (MB/s)  P50 Tail BW(MB/s)  P90 Tail BW(MB/s)  P99 Tail BW(MB/s)\n"
                 sio.write(re.sub(pattern, "\\t", line).lstrip())
             sio.seek(0)
             df = pd.read_csv(sio, sep="\t")

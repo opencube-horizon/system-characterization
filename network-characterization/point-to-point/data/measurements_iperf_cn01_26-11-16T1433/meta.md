@@ -1,0 +1,35 @@
+Measurement Start Timestamp: `Mon 16 Nov 2026 14:33:44 CET (1794836024)`
+Server Arguments: ``
+Client Arguments: `--parallel 8 --time 10 --omit 10 --json --zerocopy`
+Measurement tool: `/home/pfriese/build/iperf_build/bin/iperf3` (Version: `iperf 3.22 (cJSON 1.7.15)
+Linux cn01 6.12.0-160000.6-default #1 SMP PREEMPT_DYNAMIC Fri Oct 17 10:54:40 UTC 2025 (724dacd) aarch64
+Optional features available: CPU affinity setting, IPv6 flow label, TCP congestion algorithm setting, sendfile / zerocopy, socket pacing, authentication, bind to device, support IPv4 don't fragment, POSIX threads, GSO/GRO support`)
+Measurement script (xz + base64):
+---
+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
+---

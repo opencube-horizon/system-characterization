@@ -1,0 +1,266 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: job-script
+data:
+  numa.sh: |
+    #!/usr/bin/env bash
+    NUM_NODES=$(numactl -H |grep available|awk '{print $2}')
+    if [[ $NUM_NODES == "5" ]]; then
+        CXI_NODE=1;
+    else
+        CXI_NODE=4;
+    fi
+    numactl --membind "$CXI_NODE" "$@"
+
+  benchmark_osu.sh: |
+    #!/usr/bin/bash
+
+    function trap_sigint() {
+     exit 2
+    }
+
+    trap 'trap_sigint' 2
+
+    # option parsing code adapted from Robert Siemer, https://stackoverflow.com/a/29754866, CC BY-SA 4.0
+    ! getopt --test > /dev/null 
+    if [[ ${PIPESTATUS[0]} -ne 4 ]]; then
+        exit 1
+    fi
+
+    LONGOPTS=hosts:,mpi:,osu:,outpath:
+    OPTIONS=
+    ! PARSED=$(getopt --options=$OPTIONS --longoptions=$LONGOPTS --name "$0" -- "$@")
+    if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
+        exit 1
+    fi
+
+    OSU_TESTS_PT2PT=(pt2pt/osu_bw
+                     pt2pt/osu_latency)
+
+    ITERATIONS=10
+    HOSTNAME=$(cat /etc/hostname)
+    BASEDIR="measurements_osu_$HOSTNAME""_$(date +%y-%m-%dT%H%M)"
+    OUTDIR=$(pwd)
+    HOSTS=(cn06 cn07 cn05)
+
+    OSU_GLOBAL_ARGS="--tail-lat --message-size :4194304"
+    OSU_GLOBAL_ARGS_BW="--tail-lat --message-size :524288"
+
+    eval set -- "$PARSED"
+    while true; do
+        case "$1" in
+          --outpath)
+            OUTDIR="$2"
+            shift 2 ;;
+          --hosts)
+            IFS="," read -ra HOSTS <<< "$2"
+            shift 2 ;;
+          --mpi)
+            if [[ $(basename $2) == "mpirun" ]]; then
+              MPIRUN="$2"
+            else
+              MPIRUN="$2/bin/mpirun"
+            fi
+            shift 2 ;;
+          --osu)
+            OSU_BASEPATH="$2"
+            shift 2 ;;
+          --)
+            shift
+            break
+            ;;  
+          *)
+            echo "$@"
+            echo "Programming error"
+            exit 3
+            ;;
+        esac
+    done
+
+    # if $OUTDIR/$BASEDIR exists, try $OUTDIR/$BASEDIR-$i until not exists
+    _basedir="$BASEDIR"
+    i=1
+    while true; do
+      if [[ -d "$OUTDIR/$_basedir" ]]; then
+            _basedir="$BASEDIR-$i"
+        i=$((i+1))
+      else break
+      fi
+    done
+
+
+    BASEDIR="$_basedir"
+    BASEPATH="$OUTDIR/$BASEDIR"
+    echo "Writing output data to $BASEPATH"
+
+    mkdir --parents "$BASEPATH"
+
+    OSU_VERSION=$(ssh -p 2022 "${HOSTS[1]}" "$OSU_BASEPATH/pt2pt/osu_bw --version")
+    MPI_VERSION=$($MPIRUN --version 2>/dev/null)
+    SCRIPT_CONTENT=$(xz -z -c -k "${BASH_SOURCE[0]}" | base64)
+    read -r -d '' meta_info << EOF
+    Measurement Start Timestamp: \`$(date +%c) ($(date +%s))\`
+    mpirun: \`$MPIRUN\`
+    Nodes: \`${HOSTS[@]}\`
+    Measurement tool: \`$MPIRUN\` (Version: \`$MPI_VERSION\`)
+    OSU version: \`$OSU_VERSION\`
+    Measurement script (xz + base64):
+    ---
+    $SCRIPT_CONTENT
+    ---
+    EOF
+
+    echo "$meta_info" > "$BASEPATH/meta.md"
+
+    echo ""
+    echo "Point-to-Point tests"
+
+    for test_idx in "${!OSU_TESTS_PT2PT[@]}"
+    do
+      test=${OSU_TESTS_PT2PT[test_idx]}
+      test_fn=$(basename $test)
+      outfolder="$BASEPATH/$test_fn"
+      mkdir --parents "$outfolder"
+
+      args="$OSU_GLOBAL_ARGS"
+      if [[ "$test_fn" == *bw ]]; then
+        args="$OSU_GLOBAL_ARGS_BW"
+      fi
+
+      for i in $(seq 1 "$ITERATIONS"); do
+        printf "[$((test_idx+1))/${#OSU_TESTS_PT2PT[@]} - %-2s/$ITERATIONS] %-50s\n" "$i" "$test"
+        $MPIRUN -x CXIP_SKIP_AMA_CHECK=true \
+          -x SLINGSHOT_VNIS=1 -x SLINGSHOT_DEVICES=cxi0 -x SLINGSHOT_SVC_IDS=1 \
+          --map-by ppr:1:node --prtemca plm_ssh_args "-p 2022" --mca pml cm --mca mtl ofi --mca mtl_ofi_provider_include cxi\
+           --host "${HOSTS[0]},${HOSTS[1]}" /scripts/numa.sh "$OSU_BASEPATH/$test" $args \
+          >> "$outfolder/measurement_$i.dat"
+      done
+    done
+    echo ""
+
+---
+apiVersion: batch.volcano.sh/v1alpha1
+kind: Job
+metadata:
+  name: benchmark-osu
+spec:
+  minAvailable: 3
+  schedulerName: volcano
+  plugins:
+    mpi: ["--master=mpilauncher","--worker=mpiworker","--port=2022"]
+    ssh: [
+      "--ssh-key-file-path=/home/sshuser/.ssh",
+    ]
+  tasks:
+    - replicas: 1
+      name: mpilauncher
+      policies:
+        - event: TaskCompleted
+          action: CompleteJob
+      template:
+        spec:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+          terminationGracePeriodSeconds: 0
+          volumes:
+            - name: script
+              configMap:
+                name: job-script
+                defaultMode: 0755
+            # - name: storage
+            #   persistentVolumeClaim:
+            #     claimName: pvc-home-directory
+          containers:
+            - args:
+                - /usr/bin/bash
+                - -c
+                - |
+                 /usr/sbin/sshd -f /opt/ssh/sshd_config \
+                 && /scripts/benchmark_osu.sh \
+                  --outpath /home/sshuser/data \
+                  --mpi /usr/local/bin/mpirun \
+                  --osu /opt/osu/mpi \
+                  --hosts $(paste -sd "," /etc/volcano/mpiworker.host) \
+                 && sleep infinity
+              image: registry.pt.horizon-opencube.eu/example-apps/osu:7.5.2-1.3.2
+              imagePullPolicy: Always
+              name: mpilauncher
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+                # - name: storage
+                #   mountPath: /home
+              ports:
+                - containerPort: 2022
+                  name: mpijob-port
+              workingDir: /home/sshuser
+              resources:
+                requests:
+                  smarter-devices/cxi0: "1"
+                limits:
+                  smarter-devices/cxi0: "1"
+          restartPolicy: OnFailure
+    - replicas: 2
+      name: mpiworker
+      template:
+        metadata:
+          labels:
+            app: mpiworker
+        spec:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+          terminationGracePeriodSeconds: 0
+          nodeSelector:
+            horizon-opencube.eu/processor: "rhea1"
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: DoNotSchedule
+              matchLabelKeys:
+                - pod-template-hash
+              labelSelector:
+                matchLabels:
+                  app: mpiworker
+          containers:
+            - args:
+                - /bin/bash
+                - -c
+                - |
+                    /usr/sbin/sshd -f /opt/ssh/sshd_config -D
+              image: registry.pt.horizon-opencube.eu/example-apps/osu:7.5.2-1.3.2
+              imagePullPolicy: Always
+              name: mpiworker
+              ports:
+                - containerPort: 2022
+                  name: mpijob-port
+              workingDir: /home
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /dev/shm
+              resources:
+                requests:
+                  smarter-devices/cxi0: "1"
+                limits:
+                  smarter-devices/cxi0: "1"
+              securityContext:
+                seccompProfile:
+                  type: Localhost
+                  localhostProfile: profiles/opencube.json
+          volumes:
+            - name: script
+              configMap:
+                name: job-script
+                defaultMode: 0755
+            - name: tmp
+              emptyDir:
+                medium: Memory
+                sizeLimit: 8G
+          restartPolicy: OnFailure

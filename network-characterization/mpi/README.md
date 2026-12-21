@@ -20,7 +20,7 @@ If you wish to use this procedure on different systems, then it is necessary to 
 The procedure outlined below and the scripts attached are primarily meant for validation purposes.
 
 1. Install the `OSU` suite. Consult the project repositories for guidance.
-2. Run `measurement_src/osu_cluster.sh`
+2. Run `src/osu_cluster.sh`
 
 An example invocation may be:
 

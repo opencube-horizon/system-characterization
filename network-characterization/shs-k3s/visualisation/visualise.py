@@ -20,7 +20,7 @@ from pathlib import Path
 from functionCacher.Cacher import Cacher
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
-from visualisation.utils import raster_timeframes
+from utils import raster_timeframes
 cacher = Cacher()
 
 matplotlib.rc('font', **{
@@ -34,7 +34,7 @@ pd.options.display.max_columns = 99
 pd.options.display.max_rows=99
 pd.options.display.min_rows=99
 
-from visualisation.classes import Measurement, OSURun
+from classes import Measurement, OSURun
 
 
 # courtesy to https://stackoverflow.com/a/1094933

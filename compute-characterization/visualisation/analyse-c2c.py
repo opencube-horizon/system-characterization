@@ -1,3 +1,5 @@
+import argparse
+
 import pandas as pd
 import numpy as np
 from pathlib import Path
@@ -10,9 +12,7 @@ from dataclasses import dataclass
 
 matplotlib.rc('font', **{
 	'family' : 'sans',
-	'size'   : 24})
-
-basepath = Path(__file__).parent
+	'size'   : 36})
 
 @dataclass
 class Run:
@@ -20,8 +20,8 @@ class Run:
 	df: pd.DataFrame
 	arch: str = ""
 
-	def merge(self, other_run):
-		_vals = np.array([self.df.values, other_run.df.values])
+	def merge(self, other):
+		_vals = np.array([self.df.values, other.df.values])
 		self.df = pd.DataFrame(np.mean(_vals, axis=0))
 		return self
 
@@ -68,21 +68,24 @@ def reorder(df: pd.DataFrame) -> pd.DataFrame:
 	
 	return df
 
-def plot_one(run: Run, save: bool = False, ticker_locator = None, zoom: (int,int)=None):
-	fig,ax = plt.subplots(figsize=(12, 12))
+def plot_one(run: Run, basepath: Path, save: bool = False, ticker_locator = None, zoom: (int,int)=None,
+	yslim: bool = False):
+	fig,ax = plt.subplots(figsize=(14, 14))
 	plt.rcParams['axes.titley'] = 1.1 
 	im = ax.imshow(run.df, cmap="viridis")
 
 	cbar = add_colorbar(im)
-	cbar.set_label("Core-to-Core Latency [ns]")
-	ax.tick_params(axis='x', labelrotation = 90, labelsize=24)
-	ax.tick_params(axis='y', labelsize=24)
+	if not yslim:
+		cbar.set_label("Core-to-Core Latency [ns]")
+	ax.tick_params(axis='x', labelrotation = 90, labelsize=36)
+	ax.tick_params(axis='y', labelsize=36)
 	if ticker_locator:
 		ax.xaxis.set_major_locator(ticker_locator)
 		ax.yaxis.set_major_locator(ticker_locator)
 
 	ax.set_xlabel("Core ID")
-	ax.set_ylabel("Core ID")
+	if not yslim:
+		ax.set_ylabel("Core ID")
 	ax.xaxis.tick_top()
 	ax.xaxis.set_label_position("top")
 
@@ -90,15 +93,25 @@ def plot_one(run: Run, save: bool = False, ticker_locator = None, zoom: (int,int
 		ax.set_xlim(zoom[0]-.5, zoom[1]+.5)
 		ax.set_ylim(zoom[1]+.5, zoom[0]-.5)
 	fig.tight_layout()
-	if save: plt.savefig(basepath / "figures" / f"c2c_{run.name}{'_zoom' if zoom else ''}.pdf")
+	if save: 
+		plt.savefig(basepath / f"c2c_{run.name}{'_zoom' if zoom else ''}.pdf")
+		plt.savefig(basepath / f"c2c_{run.name}{'_zoom' if zoom else ''}.png", transparent=True, dpi=300)
 	else:    plt.show()
 
 def main():
-	runs = {}
+	parser = argparse.ArgumentParser()
+	parser.add_argument("--data", required=True, type=Path)
+	parser.add_argument("--output", type=Path)
+	args = parser.parse_args()
 
-	basepath_data = basepath.parent / "data"
-	if not (basepath / "figures").is_dir():
-		(basepath / "figures").mkdir(parents=True)
+	basepath_data: Path = args.data
+	basepath_figures = args.output
+	if basepath_figures is None:
+		basepath_figures = basepath_data.parent / "figures"
+	if not basepath_figures.is_dir():
+		basepath_figures.mkdir(parents=True)
+
+	runs = {}
 
 	for f in list(filter(lambda x: x.suffix == ".csv", basepath_data.iterdir())):
 		df = pd.read_csv(f, header=None)
@@ -110,34 +123,38 @@ def main():
 
 	save = True
 
-	# C2C Compute Nodes
-	# compute node is noisier than infrastructure, so measure twice and merge/average both runs
-	df_ampere = runs["cn03c1_run1"].set_arch("Ampere Altra Max")\
-	            .merge(runs["cn03c1_run2"]).set_name("cn03c1")
-	plot_one(df_ampere,
-		ticker_locator=matplotlib.ticker.MultipleLocator(4),
-		save=save)
-
-	plot_one(df_ampere,
-		ticker_locator=matplotlib.ticker.MultipleLocator(1),
-		zoom=[0,7],
-		save=save)
-
-	# C2C Infrastructure Node
-	df_amd = runs["infra2c1"].reorder()
+	# Infrastructure Node
+	df_amd = runs["infra2_c1"]
 	plot_one(df_amd,
 		ticker_locator=matplotlib.ticker.MultipleLocator(2),
-		save=save)
+		save=save, basepath=basepath_figures)
 
 	plot_one(df_amd,
 		ticker_locator=matplotlib.ticker.MultipleLocator(1),
 		zoom=[12,19],
-		save=save)
+		save=save, basepath=basepath_figures)
+
+
+
+	# Ampere Altra Node
+	plot_one(runs["cn02_c1_2"],
+		ticker_locator=matplotlib.ticker.MultipleLocator(4),
+		save=save, basepath=basepath_figures, yslim=True)
+
+	# AmpereOne Node
+	plot_one(runs["cn07_c1"],
+		ticker_locator=matplotlib.ticker.MultipleLocator(8),
+		save=save, basepath=basepath_figures, yslim=True)
+
+	# Seine Node
+	plot_one(runs["cn09_c1"],
+		ticker_locator=matplotlib.ticker.MultipleLocator(4),
+		save=save, basepath=basepath_figures, yslim=True)
 
 	## Example for custom measurement
 	# df_example = runs["server1"].reorder()
 	# plot_one(df_example,
 	# 		 ticker_locator=matplotlib.ticker.MultipleLocator(2),
-	# 		 save=save)
+	# 		 save=save, basepath=basepath_figures)
 
 if __name__ == "__main__": main()

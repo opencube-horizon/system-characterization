@@ -13,7 +13,7 @@ The results are reported in the KPI tables in D4.2.
 
 ### Gather Data
 
-1. Run `measurement_src/benchmark_cxi.sh`
+1. Run `src/benchmark_cxi.sh`
 
 An example invocation may be:
 
